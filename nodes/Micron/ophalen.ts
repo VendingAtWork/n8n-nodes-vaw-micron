@@ -181,6 +181,7 @@ export interface Bonregel {
 	product_code: string;
 	productnaam: string;
 	aantal: number;
+	/** in euro (de API geeft centen) */
 	betaald_bedrag: number;
 	terugbetaald: boolean;
 }
@@ -213,7 +214,7 @@ export function bonNaarRegels(bon: Bon): Bonregel[] {
 			product_code: tekst(r.goodsId),
 			productnaam: tekst(r.goodsName),
 			aantal: Number(r.goodsAmount ?? 0),
-			betaald_bedrag: Number(r.payAmount ?? 0),
+			betaald_bedrag: Math.round(Number(r.payAmount ?? 0)) / 100,
 			terugbetaald: terug,
 		};
 	});

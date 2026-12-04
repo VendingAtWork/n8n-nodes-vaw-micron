@@ -7,10 +7,10 @@ n8n-node om bonnen ("bonnen") op te halen uit de Micron-API (Weimi). Elke aanvra
 Eén node, **Micron**, met één bewerking: **Bonnen ophalen**.
 
 - **Van** en **Tot**: datums in Nederlandse tijd, Tot telt mee, maximaal 62 dagen.
-- Per NL-dag (00:00 tot 23:59:59 Europe/Amsterdam, omgerekend naar Asia/Shanghai) worden de betaalde bonnen (`payStatus` 4) opgehaald, per pagina van 100. Tussen aanvragen zit 250 ms pauze; bij 429 en 5xx wordt het tot 3 keer geprobeerd, met oplopende wachttijd.
+- Per NL-dag (00:00 tot 23:59:59 Europe/Amsterdam, omgerekend naar Asia/Shanghai) worden de betaalde bonnen (`payStatus` 4) opgehaald, per pagina van 100. Tussen aanvragen zit 250 ms pauze; bij een netwerkfout, 429 en 5xx wordt een aanvraag in totaal 3 keer geprobeerd, met oplopende wachttijd (1 s, 2 s).
 - **Uitvoer**: per bonregel (standaard) of per bon (ruw, zoals Micron het geeft).
 
-Uitvoer per bonregel: `bon_id`, `machine_id`, `machine_naam`, `verkoopdag`, `verkooptijd` (ISO, NL), `product_code`, `productnaam`, `aantal`, `betaald_bedrag` (in centen), `terugbetaald`.
+Uitvoer per bonregel: `bon_id`, `machine_id`, `machine_naam`, `verkoopdag`, `verkooptijd` (ISO, NL), `product_code`, `productnaam`, `aantal`, `betaald_bedrag` (in euro; de API geeft centen, de node deelt door 100 en rondt af op 2 decimalen), `terugbetaald`.
 
 ## Installeren
 

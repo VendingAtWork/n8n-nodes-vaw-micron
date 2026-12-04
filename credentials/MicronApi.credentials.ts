@@ -91,7 +91,7 @@ export class MicronApi implements ICredentialType {
 
 	icon = { light: 'file:micron.svg', dark: 'file:micron.dark.svg' } as const;
 
-	documentationUrl = 'https://github.com/VendingAtWork/n8n-nodes-vaw-micron#readme';
+	documentationUrl = 'https://www.npmjs.com/package/n8n-nodes-vaw-micron';
 
 	properties: INodeProperties[] = [
 		{ displayName: 'App ID', name: 'appId', type: 'string', default: '', required: true },

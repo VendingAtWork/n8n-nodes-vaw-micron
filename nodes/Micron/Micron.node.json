@@ -5,10 +5,10 @@
 	"categories": ["Development"],
 	"resources": {
 		"credentialDocumentation": [
-			{ "url": "https://github.com/VendingAtWork/n8n-nodes-vaw-micron#readme" }
+			{ "url": "https://www.npmjs.com/package/n8n-nodes-vaw-micron" }
 		],
 		"primaryDocumentation": [
-			{ "url": "https://github.com/VendingAtWork/n8n-nodes-vaw-micron#readme" }
+			{ "url": "https://www.npmjs.com/package/n8n-nodes-vaw-micron" }
 		]
 	}
 }

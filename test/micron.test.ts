@@ -243,7 +243,7 @@ describe('uitvoer per bonregel', () => {
 				product_code: 'G1',
 				productnaam: 'Cola',
 				aantal: 2,
-				betaald_bedrag: 300,
+				betaald_bedrag: 3,
 				terugbetaald: false,
 			},
 		]);

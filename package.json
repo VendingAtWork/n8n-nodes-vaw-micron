@@ -3,7 +3,6 @@
 	"version": "0.1.0",
 	"description": "n8n-node voor het ophalen van bonnen uit de Micron-API (Weimi), met handtekening per aanvraag.",
 	"license": "MIT",
-	"homepage": "https://github.com/VendingAtWork/n8n-nodes-vaw-micron#readme",
 	"keywords": [
 		"n8n-community-node-package",
 		"micron",
@@ -13,10 +12,6 @@
 	"author": {
 		"name": "Tiemen Doorn",
 		"email": "t.doorn@vendingatwork.nl"
-	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/VendingAtWork/n8n-nodes-vaw-micron.git"
 	},
 	"scripts": {
 		"build": "n8n-node build",
