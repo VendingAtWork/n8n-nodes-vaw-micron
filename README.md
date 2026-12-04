@@ -1,46 +1,53 @@
-# n8n-nodes-micron
+# n8n-nodes-vaw-micron
 
-This is an n8n community node. It lets you use _app/service name_ in your n8n workflows.
+n8n-node om bonnen ("bonnen") op te halen uit de Micron-API (Weimi). Elke aanvraag krijgt een SHA-1-handtekening (SIGN); de geheime sleutel staat versleuteld in een n8n-credential en is niet leesbaar vanuit workflows, Code-nodes of expressies.
 
-_App/service name_ is _one or two sentences describing the service this node integrates with_.
+## Wat het doet
 
-[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
+Eén node, **Micron**, met één bewerking: **Bonnen ophalen**.
 
-[Installation](#installation)
-[Operations](#operations)
-[Credentials](#credentials)
-[Compatibility](#compatibility)
-[Usage](#usage)
-[Resources](#resources)
-[Version history](#version-history)
+- **Van** en **Tot**: datums in Nederlandse tijd, Tot telt mee, maximaal 62 dagen.
+- Per NL-dag (00:00 tot 23:59:59 Europe/Amsterdam, omgerekend naar Asia/Shanghai) worden de betaalde bonnen (`payStatus` 4) opgehaald, per pagina van 100. Tussen aanvragen zit 250 ms pauze; bij 429 en 5xx wordt het tot 3 keer geprobeerd, met oplopende wachttijd.
+- **Uitvoer**: per bonregel (standaard) of per bon (ruw, zoals Micron het geeft).
 
-## Installation
+Uitvoer per bonregel: `bon_id`, `machine_id`, `machine_naam`, `verkoopdag`, `verkooptijd` (ISO, NL), `product_code`, `productnaam`, `aantal`, `betaald_bedrag` (in centen), `terugbetaald`.
 
-Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation.
+## Installeren
 
-## Operations
+In n8n: **Settings → Community nodes → Install** en vul `n8n-nodes-vaw-micron` in.
 
-_List the operations supported by your node._
+## Credential "Micron API" invullen
 
-## Credentials
+| Veld | Waarde |
+|---|---|
+| App ID | De APP_ID van Micron |
+| Secret Key | De geheime sleutel (wachtwoordveld) |
+| Basis-URL | Standaard `https://micron.weimi24.com/v8/third-center-web` |
 
-_If users need to authenticate with the app/service, provide details here. You should include prerequisites (such as signing up with the service), available authentication methods, and how to set them up._
+De knop **Test** doet een kleine aanroep van `history-order-page` (één regel, een venster van één minuut).
 
-## Compatibility
+## Allow-list
 
-_State the minimum n8n version, as well as which versions you test against. You can also include any known version incompatibility issues._
+De credential ondertekent alleen **POST {Basis-URL}/ext/history-order-page** (https, zonder querystring). Elke andere aanvraag, ook via de HTTP Request-node, geeft een fout voordat er iets wordt verstuurd. Zo kan de credential geen voorraad, prijzen of deuren aansturen.
 
-## Usage
+Per aanvraag bouwt `authenticate` de `paramJson` (compacte JSON, sleutels alfabetisch ook genest, `null` weg), stuurt precies die tekst als body en zet de headers `Client-Type: EXTERNAL`, `APP_ID`, `SIGN`, `TIMESTAMP` (UTC-ms), `NONCE` en `Content-Type`.
 
-_This is an optional section. Use it to help users with any difficult or confusing aspects of the node._
+## Ontwikkelen
 
-_By the time users are looking for community nodes, they probably already know n8n basics. But if you expect new users, you can link to the [Try it out](https://docs.n8n.io/try-it-out/) documentation to help them get started._
+```
+npm install
+npm run build
+npm run lint
+npm test
+```
 
-## Resources
+De tests gebruiken alleen verzonnen waarden en een nep-server (nock); er gaat niets naar Micron.
 
-* [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
-* _Link to app/service documentation._
+## Publiceren (door Tiemen zelf)
 
-## Version history
+```
+npm login
+npm publish
+```
 
-_This is another optional section. If your node has multiple versions, include a short description of available versions and what changed, as well as any compatibility impact._
+Dat gaat met Tiemens eigen npm-account; er staat geen token in deze repo.
