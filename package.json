@@ -1,54 +1,58 @@
 {
-	"name": "n8n-nodes-vaw-micron",
-	"version": "0.1.0",
-	"description": "n8n-node voor het ophalen van bonnen uit de Micron-API (Weimi), met handtekening per aanvraag.",
-	"license": "MIT",
-	"keywords": [
-		"n8n-community-node-package",
-		"micron",
-		"weimi",
-		"vending"
-	],
-	"author": {
-		"name": "Tiemen Doorn",
-		"email": "t.doorn@vendingatwork.nl"
-	},
-	"scripts": {
-		"build": "n8n-node build",
-		"build:watch": "tsc --watch",
-		"dev": "n8n-node dev",
-		"lint": "n8n-node lint",
-		"lint:fix": "n8n-node lint --fix",
-		"release": "n8n-node release",
-		"prepublishOnly": "n8n-node prerelease",
-		"test": "vitest run"
-	},
-	"files": [
-		"dist",
-		"!dist/**/*.tsbuildinfo"
-	],
-	"n8n": {
-		"n8nNodesApiVersion": 1,
-		"strict": true,
-		"credentials": [
-			"dist/credentials/MicronApi.credentials.js"
-		],
-		"nodes": [
-			"dist/nodes/Micron/Micron.node.js"
-		]
-	},
-	"devDependencies": {
-		"@n8n/backend-network": "2.4.3",
-		"@n8n/node-cli": "1.4.3",
-		"eslint": "9.32.0",
-		"nock": "^15.0.7",
-		"prettier": "3.6.2",
-		"release-it": "^21.1.0",
-		"typescript": "5.9.2",
-		"vitest": "^5.1.2"
-	},
-	"peerDependencies": {
-		"n8n-workflow": "*"
-	},
-	"homepage": "https://www.npmjs.com/package/n8n-nodes-vaw-micron"
+  "name": "n8n-nodes-vaw-micron",
+  "version": "0.1.0",
+  "description": "n8n-node voor het ophalen van bonnen uit de Micron-API (Weimi), met handtekening per aanvraag.",
+  "license": "MIT",
+  "keywords": [
+    "n8n-community-node-package",
+    "micron",
+    "weimi",
+    "vending"
+  ],
+  "author": {
+    "name": "Tiemen Doorn",
+    "email": "t.doorn@vendingatwork.nl"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease",
+    "test": "vitest run"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/MicronApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Micron/Micron.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/backend-network": "2.4.3",
+    "@n8n/node-cli": "1.4.3",
+    "eslint": "9.32.0",
+    "nock": "^15.0.7",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "homepage": "https://www.npmjs.com/package/n8n-nodes-vaw-micron",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VendingAtWork/n8n-nodes-vaw-micron.git"
+  }
 }
