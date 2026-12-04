@@ -24,7 +24,8 @@
 		"test": "vitest run"
 	},
 	"files": [
-		"dist"
+		"dist",
+		"!dist/**/*.tsbuildinfo"
 	],
 	"n8n": {
 		"n8nNodesApiVersion": 1,
@@ -37,7 +38,8 @@
 		]
 	},
 	"devDependencies": {
-		"@n8n/node-cli": "*",
+		"@n8n/backend-network": "2.4.3",
+		"@n8n/node-cli": "1.4.3",
 		"eslint": "9.32.0",
 		"nock": "^15.0.7",
 		"prettier": "3.6.2",
@@ -47,5 +49,6 @@
 	},
 	"peerDependencies": {
 		"n8n-workflow": "*"
-	}
+	},
+	"homepage": "https://www.npmjs.com/package/n8n-nodes-vaw-micron"
 }
