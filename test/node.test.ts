@@ -58,3 +58,10 @@ it('Micron.execute: per bonregel en ruw per bon, één aanvraag per dag', async 
 	expect(ruw[0]).toHaveLength(1);
 	expect(ruw[0][0].json.tradeNoIn).toBe('B1');
 });
+
+it('koppelt de credentialtest aan de node (testedBy) en de methode bestaat', () => {
+	const node = new Micron();
+	const cred = node.description.credentials?.[0];
+	expect(cred?.testedBy).toBe('micronApiTest');
+	expect(typeof node.methods?.credentialTest?.micronApiTest).toBe('function');
+});

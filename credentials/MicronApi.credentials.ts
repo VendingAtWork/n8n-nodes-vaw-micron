@@ -111,9 +111,7 @@ export async function ondertekenAanvraag(
 	};
 }
 
-// De linter leest bij testedBy alleen het gecompileerde dist-bestand van de node en ziet het daardoor niet. De test staat
-// op de node (testedBy: micronApiTest) en geeft alleen een korte uitkomst, nooit antwoordtekst van Micron.
-// eslint-disable-next-line @n8n/community-nodes/credential-test-required
+// De test staat op de node (testedBy: micronApiTest) en geeft alleen een korte uitkomst, nooit antwoordtekst van Micron.
 export class MicronApi implements ICredentialType {
 	name = 'micronApi';
 

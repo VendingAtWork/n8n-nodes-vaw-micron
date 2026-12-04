@@ -23,9 +23,13 @@ In n8n: **Settings → Community nodes → Install** en vul `n8n-nodes-vaw-micro
 | App ID | De APP_ID van Micron (letters, cijfers, `_` en `-`, hoogstens 64 tekens) |
 | Secret Key | De geheime sleutel (wachtwoordveld, zonder spaties) |
 
-Er is bewust geen veld voor het adres: de credential kent alleen het vaste adres in de code (zie hieronder). Een App ID dat de secret bevat, of een waarde die een expressie is, wordt geweigerd.
+Er is bewust geen veld voor het adres: de credential kent alleen het vaste adres in de code (zie hieronder). Een App ID dat de secret bevat, wordt geweigerd. Een Secret Key die als letterlijke waarde met "=" begint, wordt ook geweigerd; een expressie die tot een waarde wordt uitgewerkt, wordt wel gewoon gebruikt.
 
 De knop **Test** doet een kleine aanroep van `history-order-page` (één regel, een venster van één minuut) en toont alleen "OK" of "Mislukt (HTTP x / code y)", nooit tekst van Micron.
+
+## Wie mag de credential bewerken
+
+Zet de `micronApi`-credential in een project waar alleen de eigenaar of beheerder hem kan bewerken. Deel hem met de workflow-bouwers met alleen gebruiksrechten, nooit met bewerkrechten. Wie de credential kan bewerken, kan de secret teken voor teken raden via expressies (`$self`) en het resultaat OK/Mislukt van de knop Test.
 
 ## Allow-list
 

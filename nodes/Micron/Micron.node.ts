@@ -27,7 +27,7 @@ export class Micron implements INodeType {
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: undefined,
-		credentials: [{ name: 'micronApi', required: true }],
+		credentials: [{ name: 'micronApi', required: true, testedBy: 'micronApiTest' }],
 		properties: [
 			{
 				displayName: 'Bewerking',
