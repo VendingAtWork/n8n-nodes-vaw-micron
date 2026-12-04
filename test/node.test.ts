@@ -4,6 +4,8 @@ import { ondertekenAanvraag } from '../credentials/MicronApi.credentials';
 import { Micron } from '../nodes/Micron/Micron.node';
 import { NEP_CREDENTIALS, nepNode, vangAf, type Ontvangen } from './hulp';
 
+const PROD = 'https://micron.weimi24.com'; // alleen als nock-doel: er gaat niets naar het net
+
 beforeAll(() => nock.disableNetConnect());
 afterEach(() => nock.cleanAll());
 
@@ -12,7 +14,6 @@ function nepContext(params: Record<string, unknown>) {
 		getInputData: () => [{ json: {} }],
 		getNode: () => nepNode,
 		getNodeParameter: (naam: string) => params[naam],
-		getCredentials: async () => NEP_CREDENTIALS,
 		continueOnFail: () => false,
 		helpers: {
 			// zoals n8n: eerst authenticate van de credential, dan versturen
@@ -38,7 +39,7 @@ const bon = {
 
 it('Micron.execute: per bonregel en ruw per bon, één aanvraag per dag', async () => {
 	const ontvangen: Ontvangen[] = [];
-	vangAf(ontvangen)
+	vangAf(ontvangen, PROD)
 		.post('/v8/third-center-web/ext/history-order-page')
 		.times(2)
 		.reply(200, { code: 200, data: { records: [bon], total: 1, pages: 1 } });
@@ -50,7 +51,7 @@ it('Micron.execute: per bonregel en ruw per bon, één aanvraag per dag', async 
 	expect(regels[0][1].json).toMatchObject({ product_code: 'G2', terugbetaald: true });
 	expect(ontvangen).toHaveLength(2);
 
-	vangAf([]).post('/v8/third-center-web/ext/history-order-page').reply(200, { code: 200, data: { records: [bon], pages: 1 } });
+	vangAf([], PROD).post('/v8/third-center-web/ext/history-order-page').reply(200, { code: 200, data: { records: [bon], pages: 1 } });
 	const ruw = await new Micron().execute.call(
 		nepContext({ van: '2026-07-01', tot: '2026-07-01', uitvoer: 'bonnen' }) as never,
 	);

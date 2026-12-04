@@ -1,12 +1,18 @@
 import type {
+	ICredentialDataDecryptedObject,
+	ICredentialTestFunctions,
+	ICredentialsDecrypted,
 	IDataObject,
 	IExecuteFunctions,
+	INodeCredentialTestResult,
 	INodeExecutionData,
 	INodeType,
 	INodeTypeDescription,
 } from 'n8n-workflow';
 import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
-import { bonNaarRegels, haalDag, maakDagen, maakVerzender, PAD } from './ophalen';
+import { CONFIG_FOUT, ondertekenAanvraag } from '../../credentials/MicronApi.credentials';
+import { MICRON_URL } from '../../credentials/micronSigning';
+import { bonNaarRegels, haalDag, maakDagen, maakVerzender } from './ophalen';
 
 export class Micron implements INodeType {
 	description: INodeTypeDescription = {
@@ -67,6 +73,63 @@ export class Micron implements INodeType {
 		],
 	};
 
+	methods = {
+		credentialTest: {
+			// Alleen een korte uitkomst: nooit de antwoordtekst van Micron of waarden uit de credential.
+			async micronApiTest(
+				this: ICredentialTestFunctions,
+				credential: ICredentialsDecrypted<ICredentialDataDecryptedObject>,
+			): Promise<INodeCredentialTestResult> {
+				try {
+					const o = await ondertekenAanvraag(credential.data ?? {}, {
+						method: 'POST',
+						url: MICRON_URL,
+						body: {
+							current: 1,
+							size: 1,
+							payStatus: 4,
+							tradeStartTimeS: '2020-01-01 00:00:00',
+							tradeStartTimeE: '2020-01-01 00:01:00',
+						},
+					});
+					// ICredentialTestFunctions heeft alleen de oude request-helper (geen httpRequest).
+					// eslint-disable-next-line @n8n/community-nodes/no-deprecated-workflow-functions
+					const r = (await this.helpers.request({
+						method: 'POST',
+						uri: o.url,
+						headers: o.headers,
+						body: o.body,
+						followRedirect: false,
+						simple: false,
+						resolveWithFullResponse: true,
+						timeout: 30000,
+					})) as { statusCode: number; body: unknown };
+					let code: number | undefined;
+					try {
+						const b = typeof r.body === 'string' ? JSON.parse(r.body) : r.body;
+						code = Number((b as { code?: unknown }).code);
+					} catch {
+						code = undefined;
+					}
+					const heeftCode = code !== undefined && !Number.isNaN(code);
+					if (r.statusCode === 200 && (!heeftCode || code === 200)) {
+						return { status: 'OK', message: 'OK' };
+					}
+					return {
+						status: 'Error',
+						message: `Mislukt (HTTP ${r.statusCode}${heeftCode ? ` / code ${code}` : ''})`,
+					};
+				} catch (e) {
+					const m = e instanceof Error ? e.message : '';
+					return {
+						status: 'Error',
+						message: m.startsWith(CONFIG_FOUT) ? m : 'Mislukt (niet bereikbaar)',
+					};
+				}
+			},
+		},
+	};
+
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();
 		const uit: INodeExecutionData[] = [];
@@ -85,11 +148,9 @@ export class Micron implements INodeType {
 				}
 
 				const verzend = maakVerzender(this.getNode(), async (body) => {
-					const credentials = await this.getCredentials('micronApi', i);
-					const basis = String(credentials.baseUrl).replace(/\/+$/, '');
 					return await this.helpers.httpRequestWithAuthentication.call(this, 'micronApi', {
 						method: 'POST',
-						url: `${basis}${PAD}`,
+						url: MICRON_URL,
 						body: body as IDataObject,
 						json: false,
 					});

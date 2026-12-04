@@ -1,8 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-/** Alleen dit pad mag via de credential. */
-export const TOEGESTAAN_PAD = '/ext/history-order-page';
-export const STANDAARD_BASIS_URL = 'https://micron.weimi24.com/v8/third-center-web';
+/** De enige URL die de credential ondertekent. Niet instelbaar: een veld in de credential kan een expressie zijn. */
+export const MICRON_URL = 'https://micron.weimi24.com/v8/third-center-web/ext/history-order-page';
 
 export type JsonWaarde =
 	| string
@@ -16,6 +15,8 @@ export type JsonWaarde =
 /**
  * Compacte JSON, sleutels alfabetisch (ook genest), velden met null of undefined vallen weg.
  * Gelijk aan Python json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False).
+ * Let op: sleutels op code-eenheid sorteren en getallen met JSON.stringify opmaken wijkt alleen af van de referentie bij
+ * integer-achtige sleutels (JS zet die eerst) en bij floats; onze body heeft alleen tekst-sleutels en gehele getallen.
  */
 export function paramJson(x: JsonWaarde): string {
 	const schoon = (v: JsonWaarde): JsonWaarde => {

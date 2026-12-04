@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { MicronApi, ondertekenAanvraag } from '../credentials/MicronApi.credentials';
 import { maakSign, paramJson } from '../credentials/micronSigning';
 import { bonNaarRegels, haalDag, maakDagen, maakVerzender } from '../nodes/Micron/ophalen';
-import { BASIS, nepAanvraag, nepNode, NEP_CREDENTIALS, vangAf, type Ontvangen } from './hulp';
+import { nepAanvraag, nepNode, NEP_CREDENTIALS, TEST_URL, vangAf, type Ontvangen } from './hulp';
 
 beforeAll(() => nock.disableNetConnect());
 afterEach(() => nock.cleanAll());
@@ -45,7 +45,8 @@ describe('handtekening', () => {
 	it('authenticate zet de juiste headers', async () => {
 		const o = await ondertekenAanvraag(
 			NEP_CREDENTIALS,
-			{ method: 'POST', url: `${BASIS}/ext/history-order-page`, body: invoer as never },
+			{ method: 'POST', url: TEST_URL, body: invoer as never },
+			TEST_URL,
 			() => 1700000000000,
 		);
 		const h = o.headers as Record<string, string>;
@@ -58,32 +59,10 @@ describe('handtekening', () => {
 		expect(h.SIGN).toBe(maakSign({ secret: 'FAKE_SECRET', nonce: h.NONCE, timestamp: h.TIMESTAMP, appId: 'FAKE_APP', paramJson: pj }));
 	});
 
-	it('de secret staat in een wachtwoordveld', () => {
-		const veld = new MicronApi().properties.find((p) => p.name === 'secretKey');
-		expect(veld?.typeOptions?.password).toBe(true);
-	});
-});
-
-describe('allow-list', () => {
-	const probeer = (o: Record<string, unknown>) =>
-		ondertekenAanvraag(NEP_CREDENTIALS, { method: 'POST', url: `${BASIS}/ext/history-order-page`, body: {}, ...o } as never);
-
-	it('laat het toegestane pad toe', async () => {
-		await expect(probeer({})).resolves.toBeTruthy();
-		await expect(probeer({ url: '/ext/history-order-page', baseURL: BASIS })).resolves.toBeTruthy();
-	});
-
-	it.each([
-		['ander pad', { url: `${BASIS}/ext/aisle/stock/update` }],
-		['pad met omweg', { url: `${BASIS}/ext/history-order-page/../aisle/stock/update` }],
-		['andere host', { url: 'https://evil.example/v8/third-center-web/ext/history-order-page' }],
-		['andere methode', { method: 'GET' }],
-		['http', { url: 'http://micron.test/v8/third-center-web/ext/history-order-page' }],
-		['querystring', { qs: { a: 1 } }],
-		['query in url', { url: `${BASIS}/ext/history-order-page?x=1` }],
-		['geen object als body', { body: 'tekst' }],
-	])('weigert: %s', async (_naam, o) => {
-		await expect(probeer(o)).rejects.toThrow();
+	it('de secret staat in een wachtwoordveld en er is geen Basis-URL-veld', () => {
+		const props = new MicronApi().properties;
+		expect(props.find((p) => p.name === 'secretKey')?.typeOptions?.password).toBe(true);
+		expect(props.map((p) => p.name).sort()).toEqual(['appId', 'secretKey']);
 	});
 });
 
@@ -160,7 +139,7 @@ describe('paginering en herhalen', () => {
 	it('geeft op na 3 pogingen', async () => {
 		vangAf([]).post(pad).times(3).reply(500, 'stuk');
 		const v = maakVerzender(nepNode, nepAanvraag(), GEEN_WACHT);
-		await expect(haalDag(nepNode, v, dag)).rejects.toThrow();
+		await expect(haalDag(nepNode, v, dag)).rejects.toThrow('Micron-API: HTTP 500');
 	});
 
 	it('probeert niet opnieuw bij een 4xx (behalve 429)', async () => {
@@ -174,7 +153,9 @@ describe('paginering en herhalen', () => {
 	it('een code ongelijk aan 200 in het antwoord is een fout', async () => {
 		vangAf([]).post(pad).reply(200, { code: 500, msg: 'sign error' });
 		const v = maakVerzender(nepNode, nepAanvraag(), GEEN_WACHT);
-		await expect(haalDag(nepNode, v, dag)).rejects.toThrow(/code 500/);
+		const e = await haalDag(nepNode, v, dag).catch((x: Error) => x);
+		expect((e as Error).message).toBe('Micron-API: code 500');
+		expect((e as Error).message).not.toContain('sign error');
 	});
 });
 

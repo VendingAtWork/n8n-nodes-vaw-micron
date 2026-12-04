@@ -1,4 +1,4 @@
-import type { INode, JsonObject } from 'n8n-workflow';
+import type { INode } from 'n8n-workflow';
 import {
 	dagNummer,
 	datumTekst,
@@ -9,13 +9,13 @@ import {
 	plusDagen,
 	vanZone,
 } from './tijd';
-import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
+import { NodeOperationError, sleep } from 'n8n-workflow';
+import { CONFIG_FOUT } from '../../credentials/MicronApi.credentials';
 
 export const NL = 'Europe/Amsterdam';
 export const API_TIJDZONE = 'Asia/Shanghai';
 export const FORMAAT = 'yyyy-MM-dd HH:mm:ss';
 export const MAX_DAGEN = 62;
-export const PAD = '/ext/history-order-page';
 
 export interface Dag {
 	/** NL-datum yyyy-MM-dd */
@@ -96,10 +96,9 @@ export function uitpakken(node: INode, antwoord: unknown): unknown {
 	if (body !== null && typeof body === 'object' && !Array.isArray(body)) {
 		const b = body as { code?: unknown; msg?: unknown; data?: unknown };
 		if (b.code !== undefined && b.code !== 200 && b.code !== '200') {
-			throw new NodeOperationError(
-				node,
-				`Micron: code ${String(b.code).slice(0, 50)}${typeof b.msg === 'string' && b.msg ? ` (${b.msg.slice(0, 200)})` : ''}`,
-			);
+			// alleen het getal: de tekst van Micron kan waarden uit onze headers terugsturen
+			const code = Number(b.code);
+			throw new NodeOperationError(node, `Micron-API: code ${Number.isFinite(code) ? code : 'onbekend'}`);
 		}
 		return b.data !== undefined ? b.data : body;
 	}
@@ -116,24 +115,29 @@ export function maakVerzender(node: INode, aanvraag: Aanvraag, o: Opties = {}): 
 		for (let poging = 1; ; poging++) {
 			const rust = vorige + pauze - Date.now();
 			if (rust > 0) await wacht(rust);
+			let r: unknown;
 			try {
-				const r = await aanvraag(body);
+				r = await aanvraag(body);
 				vorige = Date.now();
-				return uitpakken(node, r);
 			} catch (e) {
 				vorige = Date.now();
+				// Configuratie- en allow-listfouten: nooit herhalen. De tekst is van ons en bevat geen waarden.
+				const message = e instanceof Error ? e.message : '';
+				if (message.startsWith(CONFIG_FOUT)) throw new NodeOperationError(node, message);
 				const status = statusVan(e);
-				const eigen = e instanceof NodeOperationError;
-				const herhaalbaar = !eigen && (status === undefined || OPNIEUW.has(status));
+				// Alleen netwerkfouten, 429 en 5xx worden herhaald; een omleiding (3xx) of andere 4xx niet.
+				const herhaalbaar = status === undefined || OPNIEUW.has(status);
 				if (herhaalbaar && poging < pogingen) {
 					await wacht(1000 * 2 ** (poging - 1));
 					continue;
 				}
-				if (eigen) throw new NodeOperationError(node, e as Error);
-				throw new NodeApiError(node, e as JsonObject, {
-					message: `Micron-API: ${status ? `HTTP ${status}` : 'niet bereikbaar'}`,
-				});
+				// Geen cause en geen responsedata: die bevatten de request-headers (APP_ID, SIGN) en tekst van Micron.
+				throw new NodeOperationError(
+					node,
+					status === undefined ? 'Micron-API: niet bereikbaar' : `Micron-API: HTTP ${status}`,
+				);
 			}
+			return uitpakken(node, r);
 		}
 	};
 }
