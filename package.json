@@ -44,7 +44,7 @@
     "nock": "^15.0.7",
     "prettier": "3.6.2",
     "release-it": "^21.1.0",
-    "typescript": "5.9.2",
+    "typescript": "7.0.2",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
