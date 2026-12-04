@@ -1,0 +1,14 @@
+{
+	"node": "n8n-nodes-vaw-micron.micron",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Development"],
+	"resources": {
+		"credentialDocumentation": [
+			{ "url": "https://github.com/VendingAtWork/n8n-nodes-vaw-micron#readme" }
+		],
+		"primaryDocumentation": [
+			{ "url": "https://github.com/VendingAtWork/n8n-nodes-vaw-micron#readme" }
+		]
+	}
+}
