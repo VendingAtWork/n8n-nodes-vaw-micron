@@ -1,45 +1,63 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-/** De enige URL die de credential ondertekent. Niet instelbaar: een veld in de credential kan een expressie zijn. */
-export const MICRON_URL = 'https://micron.weimi24.com/v8/third-center-web/ext/history-order-page';
+/**
+ * The Micron API (Weimi). Origin and path prefix are constants on purpose: a credential field can hold an expression,
+ * so nothing that decides where a signature may go is configurable.
+ */
+export const MICRON_BASE_URL = 'https://micron.weimi24.com/v8/third-center-web';
+export const ORDERS_URL = `${MICRON_BASE_URL}/ext/history-order-page`;
+export const DEVICE_INFO_URL = `${MICRON_BASE_URL}/ext/device-info`;
 
-export type JsonWaarde =
+/**
+ * POST calls that only read. With access "Read only" these, and every GET under the base URL, are signed; every
+ * other POST (stock, capacity, goods, doors, dispensing, commands) is refused before anything is sent.
+ */
+export const READ_ONLY_POST_PATHS: readonly string[] = [
+	'/ext/history-order-page',
+	'/ext/today-order-page',
+	'/ext/order-detail',
+	'/ext/goods/page',
+	'/ext/goods/sale/page',
+	'/ext/gravity/open/door/state',
+];
+
+export type JsonValue =
 	| string
 	| number
 	| boolean
 	| null
 	| undefined
-	| JsonWaarde[]
-	| { [k: string]: JsonWaarde };
+	| JsonValue[]
+	| { [k: string]: JsonValue };
 
 /**
- * Compacte JSON, sleutels alfabetisch (ook genest), velden met null of undefined vallen weg.
- * Gelijk aan Python json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False).
- * Let op: sleutels op code-eenheid sorteren en getallen met JSON.stringify opmaken wijkt alleen af van de referentie bij
- * integer-achtige sleutels (JS zet die eerst) en bij floats; onze body heeft alleen tekst-sleutels en gehele getallen.
+ * Compact JSON, keys sorted (also nested), fields that are null or undefined left out.
+ * Equal to Python json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False).
+ * Note: sorting keys by code unit and formatting numbers with JSON.stringify only differ from the reference for
+ * integer-like keys (JS puts those first) and for floats.
  */
-export function paramJson(x: JsonWaarde): string {
-	const schoon = (v: JsonWaarde): JsonWaarde => {
-		if (Array.isArray(v)) return v.map((e) => (e === undefined ? null : schoon(e)));
+export function paramJson(x: JsonValue): string {
+	const clean = (v: JsonValue): JsonValue => {
+		if (Array.isArray(v)) return v.map((e) => (e === undefined ? null : clean(e)));
 		if (v !== null && typeof v === 'object') {
-			const uit: Record<string, JsonWaarde> = {};
+			const out: Record<string, JsonValue> = {};
 			for (const k of Object.keys(v).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
 				const w = v[k];
 				if (w === null || w === undefined) continue;
-				uit[k] = schoon(w);
+				out[k] = clean(w);
 			}
-			return uit;
+			return out;
 		}
 		if (typeof v === 'number' && !Number.isFinite(v)) {
-			throw new Error('Micron: een parameter is geen eindig getal');
+			throw new Error('Micron: a parameter is not a finite number');
 		}
 		return v;
 	};
-	return JSON.stringify(schoon(x) ?? null);
+	return JSON.stringify(clean(x) ?? null);
 }
 
 /** SIGN = sha1_hex("secretKey=..,nonce=..,timestamp=..,appId=..,paramJson=.."). */
-export function maakSign(o: {
+export function makeSign(o: {
 	secret: string;
 	nonce: string;
 	timestamp: string;
@@ -54,5 +72,5 @@ export function maakSign(o: {
 		.digest('hex');
 }
 
-/** 24 hex-tekens (binnen de 13 tot 32 die Micron vraagt). */
-export const maakNonce = (): string => randomBytes(12).toString('hex');
+/** 24 hex characters (within the 13 to 32 Micron asks for). */
+export const makeNonce = (): string => randomBytes(12).toString('hex');

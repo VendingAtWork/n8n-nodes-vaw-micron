@@ -1,11 +1,12 @@
 import type { INode } from 'n8n-workflow';
 import nock from 'nock';
-import { ondertekenAanvraag } from '../credentials/MicronApi.credentials';
+import { signRequest } from '../credentials/MicronApi.credentials';
 
-export const TEST_URL = 'https://micron.test/v8/third-center-web/ext/history-order-page';
-export const NEP_CREDENTIALS = { appId: 'FAKE_APP', secretKey: 'FAKE_SECRET' };
+export const TEST_BASE = 'https://micron.test/v8/third-center-web';
+export const TEST_URL = `${TEST_BASE}/ext/history-order-page`;
+export const FAKE_CREDENTIALS = { appId: 'FAKE_APP', secretKey: 'FAKE_SECRET' };
 
-export const nepNode: INode = {
+export const fakeNode: INode = {
 	id: 'x',
 	name: 'Micron',
 	type: 'n8n-nodes-vaw-micron.micron',
@@ -14,18 +15,18 @@ export const nepNode: INode = {
 	parameters: {},
 };
 
-export interface Ontvangen {
+export interface Received {
 	headers: Record<string, string>;
 	body: string;
 }
 
-/** Stuurt via de echte authenticate-functie (met nep-doel) en echte fetch naar nock. */
-export function nepAanvraag() {
+/** Sends through the real signing function (with a fake target) and real fetch to nock. */
+export function fakeRequest() {
 	return async (body: Record<string, unknown>): Promise<unknown> => {
-		const o = await ondertekenAanvraag(
-			NEP_CREDENTIALS,
+		const o = await signRequest(
+			FAKE_CREDENTIALS,
 			{ method: 'POST', url: TEST_URL, body: body as never },
-			TEST_URL,
+			TEST_BASE,
 		);
 		const r = await fetch(o.url, {
 			method: 'POST',
@@ -38,14 +39,14 @@ export function nepAanvraag() {
 	};
 }
 
-export function vangAf(ontvangen: Ontvangen[], host = 'https://micron.test') {
+export function capture(received: Received[], host = 'https://micron.test') {
 	const scope = nock(host);
 	scope.on('request', (req: { headers: unknown }, _i: unknown, body: string) => {
 		const headers: Record<string, string> = {};
 		const h = req.headers as { forEach?: (f: (v: unknown, k: string) => void) => void };
 		if (typeof h.forEach === 'function') h.forEach((v, k) => (headers[k.toLowerCase()] = String(v)));
 		else for (const [k, v] of Object.entries(h)) headers[k.toLowerCase()] = String(v);
-		ontvangen.push({ headers, body });
+		received.push({ headers, body });
 	});
 	return scope;
 }

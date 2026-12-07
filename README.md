@@ -1,45 +1,93 @@
 # n8n-nodes-vaw-micron
 
-n8n-node om bonnen ("bonnen") op te halen uit de Micron-API (Weimi). Elke aanvraag krijgt een SHA-1-handtekening (SIGN); de geheime sleutel staat versleuteld in een n8n-credential en is niet leesbaar vanuit workflows, Code-nodes of expressies.
+n8n node for the Micron (Weimi) vending API: orders and aisles, with a per-request signed credential that also works in the HTTP Request node. Every request gets a SHA-1 signature (SIGN); the secret key is stored encrypted in an n8n credential and cannot be read from workflows, Code nodes or expressions.
 
-## Wat het doet
+## What it does
 
-Eén node, **Micron**, met één bewerking: **Bonnen ophalen**.
+One node, **Micron**, with two operations.
 
-- **Van** en **Tot**: datums in Nederlandse tijd, Tot telt mee, maximaal 62 dagen.
-- Per NL-dag (00:00 tot 23:59:59 Europe/Amsterdam, omgerekend naar Asia/Shanghai) worden de betaalde bonnen (`payStatus` 4) opgehaald, per pagina van 100. Tussen aanvragen zit 250 ms pauze; bij een netwerkfout, 429 en 5xx wordt een aanvraag in totaal 3 keer geprobeerd, met oplopende wachttijd (1 s, 2 s). Andere fouten (ook een omleiding of een configuratiefout) worden niet herhaald.
-- **Uitvoer**: per bonregel (standaard) of per bon (ruw, zoals Micron het geeft).
+### Get Orders
 
-Uitvoer per bonregel: `bon_id`, `machine_id`, `machine_naam`, `verkoopdag`, `verkooptijd` (ISO, NL), `product_code`, `productnaam`, `aantal`, `betaald_bedrag` (in euro; de API geeft centen, de node deelt door 100 en rondt af op 2 decimalen), `terugbetaald`.
+Gets paid orders for a period.
 
-## Installeren
+- **Start Date** and **End Date**: dates in Europe/Amsterdam time. The end date is included. Maximum 62 days.
+- For each local day (00:00 to 23:59:59 Europe/Amsterdam, converted to Asia/Shanghai) the paid orders (`payStatus` 4) are fetched, 100 per page. There is a 250 ms pause between requests. On a network error, 429 or 5xx a request is tried 3 times in total, with an increasing wait (1 s, 2 s). Other errors (including a redirect or a configuration error) are not retried.
+- **Output**: **One Item per Order Line** (default) or **One Item per Order (Raw)**, as Micron returns it.
 
-In n8n: **Settings → Community nodes → Install** en vul `n8n-nodes-vaw-micron` in.
+Fields per order line: `order_id`, `device_code`, `device_name`, `sale_date`, `sale_time` (ISO, Europe/Amsterdam), `goods_id`, `goods_name`, `quantity`, `paid_amount` (euros; the API gives cents, the node divides by 100 and rounds to 2 decimals), `refunded`.
 
-## Credential "Micron API" invullen
+### Get Aisles
 
-| Veld | Waarde |
+Gets product, capacity and current stock per aisle (read only, `GET /ext/device-info`).
+
+- **Device Codes**: device codes separated by commas. Empty = all devices.
+- One item per aisle, sorted by device, cabinet and aisle. Capacity and stock are the state at the moment of the request; Micron keeps no history.
+
+Fields per aisle: `device_code`, `device_name`, `cabinet`, `aisle_code`, `aisle_name`, `goods_id`, `goods_custom_code`, `goods_name`, `capacity`, `stock`, `unit` (`piece` or `gram`), `empty`.
+
+## Install
+
+In n8n: **Settings → Community nodes → Install** and enter `n8n-nodes-vaw-micron`.
+
+## Credential "Micron API"
+
+| Field | Value |
 |---|---|
-| App ID | De APP_ID van Micron (letters, cijfers, `_` en `-`, hoogstens 64 tekens) |
-| Secret Key | De geheime sleutel (wachtwoordveld, zonder spaties) |
+| App ID | The Micron APP_ID (letters, digits, `_` and `-`, at most 64 characters) |
+| Secret Key | The secret key (password field, no spaces) |
+| Access | **Read Only** (default) or **Full Access** |
 
-Er is bewust geen veld voor het adres: de credential kent alleen het vaste adres in de code (zie hieronder). Een App ID dat de secret bevat, wordt geweigerd. Een Secret Key die als letterlijke waarde met "=" begint, wordt ook geweigerd; een expressie die tot een waarde wordt uitgewerkt, wordt wel gewoon gebruikt.
+There is deliberately no field for the address: the credential only knows the fixed address in the code (see below). An App ID that contains the secret is refused. A Secret Key that starts with "=" as a literal value is refused too; an expression that resolves to a value is used normally.
 
-De knop **Test** doet een kleine aanroep van `history-order-page` (één regel, een venster van één minuut) en toont alleen "OK" of "Mislukt (HTTP x / code y)", nooit tekst van Micron.
+The **Test** button makes one small call to `history-order-page` (one row, a window of one minute) and only shows "OK" or "Failed (HTTP x / code y)", never text from Micron.
 
-## Wie mag de credential bewerken
+### Access: read only or full
 
-Zet de `micronApi`-credential in een project waar alleen de eigenaar of beheerder hem kan bewerken. Deel hem met de workflow-bouwers met alleen gebruiksrechten, nooit met bewerkrechten. Wie de credential kan bewerken, kan de secret teken voor teken raden via expressies (`$self`) en het resultaat OK/Mislukt van de knop Test.
+- **Read Only** signs every GET under the base URL, and only the POST calls that read data: `/ext/history-order-page`, `/ext/today-order-page`, `/ext/order-detail`, `/ext/goods/page`, `/ext/goods/sale/page` and `/ext/gravity/open/door/state`. Every other POST is refused before anything is sent.
+- **Full Access** signs every GET and every POST under the base URL, including calls that change stock, capacity or goods, or open doors (for example `/ext/aisle/stock/update`, `/ext/aisle/capacity/update`, `/ext/save/goods`, `/ext/gravity/device-open-door`, `/ext/replenish/open/door`).
+
+Anyone who can USE the credential in a workflow can make exactly these calls, in the Micron node and in the HTTP Request node. Share the credential with use-only rights, and only pick Full Access deliberately, for a credential that is used by people and workflows you trust to change data and open doors.
+
+Anyone who can edit the credential can also guess the secret character by character through expressions (`$self`) and the result of the Test button, so keep edit rights with the owner or an administrator.
+
+## Using the credential in the HTTP Request node
+
+The credential can sign requests made by the HTTP Request node, so you can call Micron endpoints the Micron node does not cover.
+
+1. Add an **HTTP Request** node.
+2. Set **Authentication** to **Predefined Credential Type** and **Credential Type** to **Micron API**, then pick your credential.
+3. Use the base URL `https://micron.weimi24.com/v8/third-center-web` followed by the path, for example `https://micron.weimi24.com/v8/third-center-web/ext/device-info`.
+4. For a **GET**, add parameters with **Send Query Parameters** (values must be text, numbers or true/false). They are signed and put in the URL.
+5. For a **POST**, use **Send Body** with **JSON**. The body is signed and sent as exactly that text. A POST has no query parameters.
+
+Example: get all aisles of one device.
+
+- Method `GET`
+- URL `https://micron.weimi24.com/v8/third-center-web/ext/device-info`
+- Send Query Parameters: `deviceCodes` = `12345678`
+
+Example: get orders (a read-only POST).
+
+- Method `POST`
+- URL `https://micron.weimi24.com/v8/third-center-web/ext/history-order-page`
+- Send Body, JSON: `{ "current": 1, "size": 100, "payStatus": 4, "tradeStartTimeS": "2026-07-01 06:00:00", "tradeStartTimeE": "2026-07-02 05:59:59" }`
 
 ## Allow-list
 
-De credential ondertekent alleen **POST https://micron.weimi24.com/v8/third-center-web/ext/history-order-page**. Dat adres staat als constante in de code en is niet instelbaar. Elke andere aanvraag geeft een fout voordat er iets wordt verstuurd, ook via de HTTP Request-node. Het volledige adres moet exact kloppen: geen gebruikersnaam, fragment, query, `qs`, `uri`, punt-segmenten of procent-codes. Omleidingen worden niet gevolgd. Zo kan de credential geen voorraad, prijzen of deuren aansturen en gaat de handtekening nooit naar een ander adres.
+The credential only signs requests that pass these rules. Everything else fails before anything is sent.
 
-Per aanvraag bouwt `authenticate` de `paramJson` (compacte JSON, sleutels alfabetisch ook genest, `null` weg), stuurt precies die tekst als body en zet de headers `Client-Type: EXTERNAL`, `APP_ID`, `SIGN`, `TIMESTAMP` (UTC-ms), `NONCE` en `Content-Type`.
+- Only `https` to `micron.weimi24.com`, under the path `/v8/third-center-web/`. The address is a constant in the code and cannot be configured.
+- Only `GET` and `POST`. A missing method means GET. `PUT`, `DELETE` and others are refused.
+- **GET**: any path under the base. Query parameters come from the URL and/or the `qs` option; names may only contain letters, digits and `_`; values must be text, numbers or true/false; a name that appears twice is refused. A GET has no body. The parameters are signed and moved into the URL.
+- **POST**: the body is a JSON object (or a JSON string of one). A POST has no query parameters. With Read Only access the path must be one of the read-only calls above; with Full Access any path under the base is allowed.
+- Not allowed in the URL: a user name or password, a fragment (`#`), percent codes (`%`), `;`, dot segments (`.` or `..`), backslashes, spaces and control characters. The `uri` option and a `baseURL` for another host are refused.
+- Redirects are never followed, so the signature cannot be sent to another address.
 
-Foutmeldingen bevatten alleen onze eigen tekst met de HTTP-status of de numerieke `code` van Micron, nooit antwoordtekst, App ID of andere waarden uit de credential.
+For each request `authenticate` builds the `paramJson` (compact JSON, keys sorted alphabetically also when nested, `null` left out) of the query (GET) or the body (POST) and sets the headers `Client-Type: EXTERNAL`, `APP_ID`, `SIGN`, `TIMESTAMP` (UTC ms), `NONCE` and `Content-Type`.
 
-## Ontwikkelen
+Error messages only contain our own text with the HTTP status or the numeric `code` from Micron, never response text, the App ID or other values from the credential.
+
+## Development
 
 ```
 npm install
@@ -48,15 +96,15 @@ npm run lint
 npm test
 ```
 
-De tests gebruiken alleen verzonnen waarden en een nep-server (nock); er gaat niets naar Micron. Eén test gaat langs het echte http-pad van n8n (`httpRequest` uit `@n8n/backend-network`).
+The tests only use made-up values and a fake server (nock); nothing goes to Micron. Two tests go through the real n8n http path (`httpRequest` from `@n8n/backend-network`), one for a POST and one for a GET.
 
-## Publiceren (door Tiemen zelf)
+## Publishing
 
-Gekozen route: **via GitHub Actions met npm provenance**, met het meegeleverde `.github/workflows/publish.yml`. Reden: n8n eist sinds 1 mei 2026 dat community-nodes zo gepubliceerd worden (zie de kop van `publish.yml`). Een losse `npm publish` werkt ook niet: `prepublishOnly` (`n8n-node prerelease`) blokkeert die.
+Publishing goes through **GitHub Actions with npm provenance**, using the included `.github/workflows/publish.yml`. n8n requires community nodes to be published this way since 1 May 2026 (see the header of `publish.yml`). A plain `npm publish` does not work: `prepublishOnly` (`n8n-node prerelease`) blocks it.
 
-Eenmalig:
+One time:
 
-1. Maak zelf een GitHub-repo en push deze map. Zet daarna `repository` in `package.json` op die repo (provenance controleert dat).
-2. Geef op npmjs.com (eigen account, `npm login`) de repo en `publish.yml` rechten via een Trusted Publisher, of zet een Automation-token als `NPM_TOKEN` in de GitHub-secrets (dat is nodig voor de allereerste publicatie, als het pakket nog niet bestaat).
+1. Push this repository to GitHub and set `repository` in `package.json` to it (provenance checks this).
+2. On npmjs.com, add the repository and `publish.yml` as a Trusted Publisher for the package. If the package does not exist yet, the very first publication needs a granular access token set as the `NPM_TOKEN` secret in GitHub.
 
-Per versie: `npm run release` lokaal (lint, build, versie, tag, push). De tag start de workflow die publiceert. Er staat geen token in deze repo.
+For each version: run `npm run release` locally (lint, build, version, tag, push). Pushing the version tag starts the workflow that publishes. No token is stored in this repository.

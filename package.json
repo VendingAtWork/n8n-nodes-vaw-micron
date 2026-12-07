@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-vaw-micron",
-  "version": "0.1.0",
-  "description": "n8n-node voor het ophalen van bonnen uit de Micron-API (Weimi), met handtekening per aanvraag.",
+  "version": "0.2.0",
+  "description": "n8n node for the Micron (Weimi) vending API: orders and aisles, with a per-request signed credential that also works in the HTTP Request node.",
   "license": "MIT",
   "keywords": [
     "n8n-community-node-package",
